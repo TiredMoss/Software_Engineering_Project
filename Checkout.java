@@ -92,7 +92,7 @@ public class Checkout extends JPanel {
             return;
         }
         
-        if (paymentPanel == null){
+        if (paymentPanel != null){
             mainPanel.remove(paymentPanel);
         }
 

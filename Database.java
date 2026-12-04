@@ -172,9 +172,32 @@ public class Database {
         if (address == null || address.trim().isEmpty()){
             throw new IllegalArgumentException("Address cannot be empty.");
         }
+
+        String[] parts = address.split(",");
+        if (parts.length < 4){
+            throw new IllegalArgumentException("Address must include street, city, state, and zip code.");
+        }
+
+        String street = parts[0].trim();
+        String city = parts[1].trim();
+        String state = parts[2].trim();
+        String zip = parts[3].trim();
+        String country = "USA";
         
-        add("INSERT INTO saved_addresses (user_id, address_text) "
-                + "VALUES (?, ?)", userId, address.trim());
+        String sql = "INSERT INTO saved_addresses (user_id, address_line1, city, state, postal_code, country, address_text) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            statement.setString(2, street);
+            statement.setString(3, city);
+            statement.setString(4, state);
+            statement.setString(5, zip);
+            statement.setString(6, country);
+            statement.setString(7, address.trim());
+            statement.executeUpdate();
+        }
     }
 
     public static void addPaymentLabel(int userId, String label)

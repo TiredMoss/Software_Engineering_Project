@@ -46,7 +46,7 @@ public class shoppingHomePage{
         });
 
 
-        //mainPanel.add(auth, "Auth");
+        mainPanel.add(auth, "Auth");
         mainPanel.add(homePage, "Home");
         mainPanel.add(shoppingList, "Shopping List");
         mainPanel.add(shoppingPage, "Shopping Page");
