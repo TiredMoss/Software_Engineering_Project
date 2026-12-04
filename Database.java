@@ -16,7 +16,8 @@ public class Database {
     }
 
     public static void initialize() throws SQLException {
-        try (Connection _ = connect()) {
+        try (Connection connection = connect()) {
+            System.out.println("Database conenected successfully.");
             // Check database connection
         }
     }
