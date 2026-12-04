@@ -17,7 +17,7 @@ public class Database {
 
     public static void initialize() throws SQLException {
         try (Connection connection = connect()) {
-            System.out.println("Database conenected successfully.");
+            System.out.println("Database connected successfully.");
             // Check database connection
         }
     }
@@ -169,14 +169,22 @@ public class Database {
 
     public static void addAddress(int userId, String address)
             throws SQLException {
+        if (address == null || address.trim().isEmpty()){
+            throw new IllegalArgumentException("Address cannot be empty.");
+        }
+        
         add("INSERT INTO saved_addresses (user_id, address_text) "
-                + "VALUES (?, ?)", userId, address);
+                + "VALUES (?, ?)", userId, address.trim());
     }
 
     public static void addPaymentLabel(int userId, String label)
             throws SQLException {
+        if (label == null || label.trim().isEmpty()){
+            throw new IllegalArgumentException("Payment label cannot be empty.");
+        }
+        
         add("INSERT INTO saved_payment_methods (user_id, payment_label) "
-                + "VALUES (?, ?)", userId, label);
+                + "VALUES (?, ?)", userId, label.trim());
     }
 
     // Remove saved information

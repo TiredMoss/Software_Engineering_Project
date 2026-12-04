@@ -39,10 +39,11 @@ public class shoppingHomePage{
 
         homePage.setBackground(new Color(182, 214, 255));
         // Login and signup page
-        /*AuthPage auth = new AuthPage(account -> {
+        AuthPage auth = new AuthPage(account -> {
+            checkout.setCurrentUser(account);
             title.setText("Welcome, " + account.name + "!");
             pages.show(mainPanel, "Home");
-        });*/
+        });
 
 
         //mainPanel.add(auth, "Auth");

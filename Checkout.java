@@ -1,6 +1,8 @@
 import javax.swing.*;
 import java.awt.*;
-import java.util.HashMap;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class Checkout extends JPanel {
@@ -8,6 +10,12 @@ public class Checkout extends JPanel {
     private Map<String, Double> prices; 
     private JPanel itemsPanel;
     private JLabel totalLabel;
+    private JPanel paymentPanel;
+    private Database.Account currentUser;
+
+    public void setCurrentUser(Database.Account user){
+        this.currentUser = user;
+    }
     
     public Checkout(CardLayout pages, JPanel mainPanel, Map<String, Integer> cart, Map<String, Double> prices){
         this.cart = cart;
@@ -73,35 +81,91 @@ public class Checkout extends JPanel {
     }
 
     private void showPaymentForm(CardLayout pages, JPanel mainPanel){
-        JPanel paymentPanel = new JPanel();
+        if (currentUser == null){
+            JOptionPane.showMessageDialog(this, "Please log in to proceed with payment.");
+            pages.show(mainPanel, "Auth");
+            return;
+        }
+
+        if (cart.isEmpty()){
+            JOptionPane.showMessageDialog(this, "Your cart is empty! Please add items before proceeding to payment.");
+            return;
+        }
+        
+        if (paymentPanel == null){
+            mainPanel.remove(paymentPanel);
+        }
+
+        paymentPanel = new JPanel();
         paymentPanel.setLayout(new GridLayout(0, 2, 10, 10));
+        paymentPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+
+        paymentPanel.setLayout(new GridLayout(0, 2, 10, 10));
+        paymentPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
         JLabel title = new JLabel("Payment Information");
         title.setFont(new Font("Sans", Font.BOLD, 22));
 
-        JTextField nameField = new JTextField();
+        JComboBox<String> addressDropdown = new JComboBox<>();
         JTextField addressField = new JTextField();
-        JTextField cityField = new JTextField();
-        JTextField zipField = new JTextField();
-        JTextField cardField = new JTextField();
-        JTextField expirationField = new JTextField();
-        JPasswordField cvvField = new JPasswordField();
+        JCheckBox saveAddress = new JCheckBox("Save this address");
+        JComboBox<String> paymentDropdown = new JComboBox<>();
+        JTextField paymentField = new JTextField();
+        JCheckBox savePayment = new JCheckBox("Save this payment method");
+        JTextField nameField = new JTextField();
+
+        List<Database.SavedEntry> addresses;
+        List<Database.SavedEntry> paymentMethods;
+        try {
+            addresses = Database.loadAddresses(currentUser.id);
+            paymentMethods = Database.loadPaymentLabels(currentUser.id);
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Error loading saved information: " + e.getMessage());
+            return;
+        }
+
+        addressDropdown.addItem("Enter new address");
+        for (Database.SavedEntry address : addresses){
+            addressDropdown.addItem(address.label);
+        }
+        paymentDropdown.addItem("Enter new payment method");
+        for (Database.SavedEntry payment : paymentMethods){
+            paymentDropdown.addItem(payment.label);
+        }
+
+        addressDropdown.addActionListener(e -> {
+            int selected = addressDropdown.getSelectedIndex();
+            if (selected == 0){
+                addressField.setText("");
+            }else if (selected > 0){
+                addressField.setText(addresses.get(selected - 1).label);
+            }
+        });
+
+        paymentDropdown.addActionListener(e -> {
+            int selected = paymentDropdown.getSelectedIndex();
+            if (selected == 0){
+                paymentField.setText("");
+            }else if (selected > 0){
+                paymentField.setText(paymentMethods.get(selected - 1).label);
+            }
+        });
 
         paymentPanel.add(title);
         paymentPanel.add(new JLabel(""));
         paymentPanel.add(new JLabel("Full Name:"));
         paymentPanel.add(nameField);
-        paymentPanel.add(new JLabel("Street Address:"));
+        paymentPanel.add(new JLabel("Saved Addresses:"));
+        paymentPanel.add(addressDropdown);
+        paymentPanel.add(new JLabel("Delivery Address:"));
         paymentPanel.add(addressField);
-        paymentPanel.add(new JLabel("City:"));
-        paymentPanel.add(cityField);
-        paymentPanel.add(new JLabel("Zip Code:"));
-        paymentPanel.add(zipField);
-        paymentPanel.add(new JLabel("Card Number:"));
-        paymentPanel.add(cardField);
-        paymentPanel.add(new JLabel("Expiration Date:"));
-        paymentPanel.add(expirationField);
-        paymentPanel.add(new JLabel("CVV:"));
-        paymentPanel.add(cvvField);
+        paymentPanel.add(new JLabel(""));
+        paymentPanel.add(saveAddress);
+        paymentPanel.add(new JLabel("Saved Payment Methods:"));
+        paymentPanel.add(paymentDropdown);
+        paymentPanel.add(new JLabel("Payment Method:"));
+        paymentPanel.add(paymentField);
+        paymentPanel.add(new JLabel(""));
+        paymentPanel.add(savePayment);
 
         JButton pay = new JButton("Confirm Pay");
         JButton back = new JButton("Back to Checkout");
@@ -111,18 +175,32 @@ public class Checkout extends JPanel {
             pages.show(mainPanel, "Checkout");
         });
         pay.addActionListener(e -> {
-            if (nameField.getText().trim().isEmpty() || 
-                addressField.getText().trim().isEmpty() || 
-                cityField.getText().trim().isEmpty() || 
-                zipField.getText().trim().isEmpty() || 
-                cardField.getText().trim().isEmpty() || 
-                expirationField.getText().trim().isEmpty() || 
-                cvvField.getPassword().length == 0){
+            String name = nameField.getText().trim();
+            String address = addressField.getText().trim();
+            String payment = paymentField.getText().trim();
+
+            if (name.isEmpty() || 
+                address.isEmpty() || 
+                payment.isEmpty()){
                 JOptionPane.showMessageDialog(paymentPanel, "Please fill in all the blanks.");
-            }else{
+                return;
+            }
+            
+            try {
+                if (addressDropdown.getSelectedIndex() == 0 && saveAddress.isSelected()){
+                    Database.addAddress(currentUser.id, address);
+                }
+
+                if (paymentDropdown.getSelectedIndex() == 0 && savePayment.isSelected()){
+                    Database.addPaymentLabel(currentUser.id, payment);
+                }
+
                 JOptionPane.showMessageDialog(paymentPanel, "Your order has been completed!");
                 cart.clear();
+                refreshCart();
                 pages.show(mainPanel, "Home");
+            } catch (SQLException ex){
+                JOptionPane.showMessageDialog(paymentPanel, "Error saving information: " + ex.getMessage());
             }
         });
 
