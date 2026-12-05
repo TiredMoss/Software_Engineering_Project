@@ -25,7 +25,9 @@ public class AuthPage extends JPanel {
         setLayout(new BorderLayout());
 
         JLabel title = new JLabel("Shopping List App", SwingConstants.CENTER);
-        add(title, BorderLayout.NORTH);
+        title.setFont(new Font("Arial", Font.BOLD, 30));
+        title.setBorder(BorderFactory.createEmptyBorder(25, 0, 15, 10));
+        add(title,BorderLayout.NORTH);
 
         tabs.addTab("Log In", makeLoginForm());
         tabs.addTab("Sign Up", makeSignupForm());
@@ -34,7 +36,7 @@ public class AuthPage extends JPanel {
 
     // Create the login form
     private JPanel makeLoginForm() {
-        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        JPanel panel = new JPanel(new BorderLayout(5, 5));
         JPanel fields = new JPanel(new GridLayout(2, 2, 10, 10));
 
         fields.add(new JLabel("Email:"));
@@ -45,15 +47,23 @@ public class AuthPage extends JPanel {
         JButton loginButton = new JButton("Log In");
         loginButton.addActionListener(e -> logIn());
 
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        buttons.add(loginButton);
+
         panel.add(fields, BorderLayout.NORTH);
-        panel.add(loginButton, BorderLayout.SOUTH);
-        return panel;
+        panel.add(buttons, BorderLayout.SOUTH);
+
+        JPanel wrapper = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(0,0,200,0);
+        wrapper.add(panel,gbc);
+        return wrapper;
     }
 
     // Create the signup form
     private JPanel makeSignupForm() {
-        JPanel panel = new JPanel(new BorderLayout(10, 10));
-        JPanel fields = new JPanel(new GridLayout(4, 2, 10, 10));
+        JPanel panel = new JPanel(new BorderLayout(5, 5));
+        JPanel fields = new JPanel(new GridLayout(4, 2, 6, 6));
 
         fields.add(new JLabel("Name:"));
         fields.add(signupName);
@@ -67,9 +77,18 @@ public class AuthPage extends JPanel {
         JButton signupButton = new JButton("Create Account");
         signupButton.addActionListener(e -> signUp());
 
-        panel.add(fields, BorderLayout.CENTER);
-        panel.add(signupButton, BorderLayout.SOUTH);
-        return panel;
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        buttons.add(signupButton);
+        
+        panel.add(fields, BorderLayout.NORTH);
+        panel.add(buttons, BorderLayout.SOUTH);
+
+        JPanel wrapper = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(0,0,230,0);
+        wrapper.add(panel,gbc);
+
+        return wrapper;
     }
 
     // Check login details in the database
