@@ -65,6 +65,7 @@ public class shoppingHomePage{
         homePage.setBackground(new Color(182, 214, 255));
         // Login and signup page
         AuthPage auth = new AuthPage(account -> {
+            checkout.setCurrentUser(account);
             title.setText("Welcome, " + account.name + "!");
             pages.show(mainPanel, "Home");
         });
@@ -133,7 +134,7 @@ public class shoppingHomePage{
         homeFrame.setLocationRelativeTo(null);
         homeFrame.setVisible(true);
 
-        pages.show(mainPanel, "Auth");
+        //pages.show(mainPanel, "Auth");
         homeFrame.setVisible(true);
 
 

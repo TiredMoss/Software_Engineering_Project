@@ -16,7 +16,8 @@ public class Database {
     }
 
     public static void initialize() throws SQLException {
-        try (Connection _ = connect()) {
+        try (Connection connection = connect()) {
+            System.out.println("Database connected successfully.");
             // Check database connection
         }
     }
@@ -168,14 +169,45 @@ public class Database {
 
     public static void addAddress(int userId, String address)
             throws SQLException {
-        add("INSERT INTO saved_addresses (user_id, address_text) "
-                + "VALUES (?, ?)", userId, address);
+        if (address == null || address.trim().isEmpty()){
+            throw new IllegalArgumentException("Address cannot be empty.");
+        }
+
+        String[] parts = address.split(",");
+        if (parts.length < 4){
+            throw new IllegalArgumentException("Address must include street, city, state, and zip code.");
+        }
+
+        String street = parts[0].trim();
+        String city = parts[1].trim();
+        String state = parts[2].trim();
+        String zip = parts[3].trim();
+        String country = "USA";
+        
+        String sql = "INSERT INTO saved_addresses (user_id, address_line1, city, state, postal_code, country, address_text) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            statement.setString(2, street);
+            statement.setString(3, city);
+            statement.setString(4, state);
+            statement.setString(5, zip);
+            statement.setString(6, country);
+            statement.setString(7, address.trim());
+            statement.executeUpdate();
+        }
     }
 
     public static void addPaymentLabel(int userId, String label)
             throws SQLException {
+        if (label == null || label.trim().isEmpty()){
+            throw new IllegalArgumentException("Payment label cannot be empty.");
+        }
+        
         add("INSERT INTO saved_payment_methods (user_id, payment_label) "
-                + "VALUES (?, ?)", userId, label);
+                + "VALUES (?, ?)", userId, label.trim());
     }
 
     // Remove saved information
