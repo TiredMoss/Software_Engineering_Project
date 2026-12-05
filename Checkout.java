@@ -1,9 +1,5 @@
 import javax.swing.*;
 import java.awt.*;
-<<<<<<< HEAD
-import java.util.HashMap;
-=======
->>>>>>> 7f7de96 (changed the pages style and layouts)
 import java.util.Map;
 import java.util.List;
 import java.sql.SQLException;
@@ -14,10 +10,6 @@ public class Checkout extends JPanel {
     private Map<String, Double> prices;
     private JPanel itemsPanel;
     private JLabel totalLabel;
-<<<<<<< HEAD
-    
-    public Checkout(CardLayout pages, JPanel mainPanel, Map<String, Integer> cart, Map<String, Double> prices){
-=======
     private JPanel paymentPanel;
     private Database.Account currentUser;
 
@@ -34,7 +26,6 @@ public class Checkout extends JPanel {
                     Map<String, Integer> cart,
                     Map<String, Double> prices) {
 
->>>>>>> 7f7de96 (changed the pages style and layouts)
         this.cart = cart;
         this.prices = prices;
 
@@ -165,38 +156,6 @@ public class Checkout extends JPanel {
         itemsPanel.repaint();
     }
 
-<<<<<<< HEAD
-    private void showPaymentForm(CardLayout pages, JPanel mainPanel){
-        JPanel paymentPanel = new JPanel();
-        paymentPanel.setLayout(new GridLayout(0, 2, 10, 10));
-        JLabel title = new JLabel("Payment Information");
-        title.setFont(new Font("Sans", Font.BOLD, 22));
-
-        JTextField nameField = new JTextField();
-        JTextField addressField = new JTextField();
-        JTextField cityField = new JTextField();
-        JTextField zipField = new JTextField();
-        JTextField cardField = new JTextField();
-        JTextField expirationField = new JTextField();
-        JPasswordField cvvField = new JPasswordField();
-
-        paymentPanel.add(title);
-        paymentPanel.add(new JLabel(""));
-        paymentPanel.add(new JLabel("Full Name:"));
-        paymentPanel.add(nameField);
-        paymentPanel.add(new JLabel("Street Address:"));
-        paymentPanel.add(addressField);
-        paymentPanel.add(new JLabel("City:"));
-        paymentPanel.add(cityField);
-        paymentPanel.add(new JLabel("Zip Code:"));
-        paymentPanel.add(zipField);
-        paymentPanel.add(new JLabel("Card Number:"));
-        paymentPanel.add(cardField);
-        paymentPanel.add(new JLabel("Expiration Date:"));
-        paymentPanel.add(expirationField);
-        paymentPanel.add(new JLabel("CVV:"));
-        paymentPanel.add(cvvField);
-=======
     // Payment page
     private void showPaymentForm(CardLayout pages,
                                  JPanel mainPanel) {
@@ -217,11 +176,7 @@ public class Checkout extends JPanel {
 
             return;
         }
-        title.setIcon(loadIcon("icons/crdit-card-solid.png", 40));
-        title.setIconTextGap(15);
-
-        back.setIcon(loadIcon("icons/arrow-left-solid.png", 22));
-        pay.setIcon(loadIcon("icons/circle-check-solid.png", 22));
+    
 
         // Load saved information
         List<Database.SavedEntry> addresses;
@@ -327,7 +282,6 @@ public class Checkout extends JPanel {
         // Add labels and fields
         fields.add(new JLabel("Full Name:"));
         fields.add(nameField);
->>>>>>> 7f7de96 (changed the pages style and layouts)
 
         fields.add(new JLabel("Saved Addresses:"));
         fields.add(addressDropdown);
