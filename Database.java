@@ -1,24 +1,249 @@
 import java.sql.*;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.security.SecureRandom;
+import java.security.spec.KeySpec;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Locale;
+
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 public class Database {
+    private static final String URL = "jdbc:sqlite:shopping_list_app.db";
+    private static final int HASH_ITERATIONS = 210000;
+    private static final int SALT_LENGTH = 16;
+    private static final int HASH_LENGTH = 256;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
-    // PostgreSQL connection details
-    private static final String URL =
-            "jdbc:postgresql://localhost:5432/shopping-list-app";
-    private static final String USER = "postgres";
-    private static final String PASSWORD = "abc";
+    public static class Account {
+        public int id;
+        public String name;
+        public String email;
+        public Account(int id, String name, String email){
+            this.id = id;
+            this.name = name;
+            this.email = email;
+        }
+    }
 
-    // Connect to PostgreSQL
+    public static class SavedEntry {
+        public int id;
+        public String label;
+        public SavedEntry(int id, String label){
+            this.id = id;
+            this.label = label;
+        }
+    }
+
+    public static class ShoppingItem{
+        public int id;
+        public String name;
+        public boolean purchased;
+
+        public ShoppingItem(int id, String name, boolean purchased){
+            this.id = id;
+            this.name = name;
+            this.purchased = purchased;
+        }
+    }
+
     private static Connection connect() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASSWORD);
+        Connection connection = DriverManager.getConnection(URL);
+        try(Statement statement = connection.createStatement()){
+            statement.execute("PRAGMA foreign_keys = ON");
+        }
+
+        return connection;
     }
 
     public static void initialize() throws SQLException {
-        try (Connection connection = connect()) {
-            System.out.println("Database connected successfully.");
-            // Check database connection
+        System.out.println("Initializing database..."); 
+        try(Connection connection = connect();
+            Statement statement = connection.createStatement()){
+                System.out.println("Connected to the user database.");
+                statement.executeUpdate(
+                    "CREATE TABLE IF NOT EXISTS users (" +
+                    "user_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "name TEXT NOT NULL, " +
+                    "email TEXT NOT NULL UNIQUE, " +
+                    "password_hash TEXT NOT NULL)"
+                );
+                
+                System.out.println("Connected to the shopping list database.");
+                statement.executeUpdate(
+                    "CREATE TABLE IF NOT EXISTS shopping_lists (" +
+                    "list_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "user_id INTEGER NOT NULL, " +
+                    "item_name TEXT NOT NULL, " +
+                    "created_at TEXT DEFAULT CURRENT_TIMESTAMP, " +
+                    "FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE)"
+                );
+
+                System.out.println("Connected to the shopping items database.");
+                statement.executeUpdate(
+                    "CREATE TABLE IF NOT EXISTS shopping_items (" +
+                    "item_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "list_id INTEGER NOT NULL, " +
+                    "item_name TEXT NOT NULL, " +
+                    "quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0), " +
+                    "is_purchased INTEGER NOT NULL DEFAULT 0 CHECK(is_purchased IN (0, 1)), " +
+                    "FOREIGN KEY (list_id) REFERENCES shopping_lists(list_id) ON DELETE CASCADE)"
+                );
+
+                System.out.println("Connected to the saved addresses database.");
+                statement.executeUpdate(
+                    "CREATE TABLE IF NOT EXISTS saved_addresses (" +
+                    "address_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "user_id INTEGER NOT NULL, " +
+                    "address_line1 TEXT NOT NULL, " +
+                    "address_line2 TEXT, " +
+                    "city TEXT NOT NULL, " +
+                    "state TEXT NOT NULL, " +
+                    "postal_code TEXT NOT NULL, " +
+                    "country TEXT NOT NULL, " +
+                    "address_text TEXT, " +
+                    "FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE)"
+                );
+
+                System.out.println("Connected to the saved payment methods database.");
+                statement.executeUpdate(
+                    "CREATE TABLE IF NOT EXISTS saved_payment_methods (" +
+                    "payment_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "user_id INTEGER NOT NULL, " +
+                    "payment_label TEXT, " +
+                    "FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE)"
+                );
+
+                System.out.println("Connected to the orders database.");
+                statement.executeUpdate(
+                    "CREATE TABLE IF NOT EXISTS orders (" +
+                    "order_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "user_id INTEGER NOT NULL, " +
+                    "customer_name TEXT NOT NULL, " +
+                    "address TEXT NOT NULL, " +
+                    "payment_method TEXT NOT NULL, " +
+                    "order_total NUMERIC(10, 2) NOT NULL, " +
+                    "order_status TEXT NOT NULL DEFAULT 'Placed' " +
+                    "CHECK(order_status IN ('Placed', 'Processing', 'Shipped', 'Delivered')), " +
+                    "order_date TEXT DEFAULT CURRENT_TIMESTAMP, " +
+                    "FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE)"
+                );
+
+                System.out.println("Connected to the order items database.");
+                statement.executeUpdate(
+                    "CREATE TABLE IF NOT EXISTS order_items (" +
+                    "order_item_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "order_id INTEGER NOT NULL, " +
+                    "item_name TEXT NOT NULL, " +
+                    "quantity INTEGER NOT NULL CHECK(quantity > 0), " +
+                    "unit_price NUMERIC(10, 2) NOT NULL, " +
+                    "FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE)"
+                );
+        }
+        System.out.println("Database connected successfully.");
+    }
+
+    public static int getOrCreateShoppingList(int userId) throws SQLException{
+        String selectSQL = "SELECT list_id FROM shopping_lists WHERE user_id = ? ORDER BY list_id DESC LIMIT 1";
+
+        try (
+            Connection connection = connect();
+            PreparedStatement select = connection.prepareStatement(selectSQL)){
+                select.setInt(1, userId);
+                try (
+                    ResultSet result = select.executeQuery()){
+                    if (result.next()){
+                        return result.getInt("list_id");
+                    }
+                }
+
+                String insertSQL = "INSERT INTO shopping_lists (user_id, item_name) VALUES (?, ?)";
+                try (
+                    PreparedStatement insert = connection.prepareStatement(insertSQL)){
+                    insert.setInt(1, userId);
+                    insert.setString(2, "Default Item");
+                    insert.executeUpdate();
+                }
+                    
+                try (
+                    Statement statement = connection.createStatement();
+                    ResultSet result = statement.executeQuery("SELECT last_insert_rowid()")){
+                        if (result.next()){
+                            return result.getInt(1);
+                        }
+                }
+                
+        }
+
+        throw new SQLException("Could not create shopping list.");
+    }
+
+    public static List<ShoppingItem> loadShoppingItems(int userId, int listId) throws SQLException{
+        List<ShoppingItem> items = new ArrayList<>();
+        String sql = "SELECT shopping_items.item_id, shopping_items.item_name, shopping_items.is_purchased FROM shopping_items JOIN shopping_lists ON shopping_items.list_id  = shopping_lists.list_id WHERE shopping_lists.user_id = ? AND shopping_lists.list_id = ?";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, userId);
+                statement.setInt(2, listId);
+                try (
+                    ResultSet result = statement.executeQuery()){
+                        while (result.next()){
+                            items.add(new ShoppingItem(result.getInt("item_id"), result.getString("item_name"), result.getInt("is_purchased") == 1));
+                        }
+                }
+        }
+        return items;
+    }
+
+    public static void addShoppingItem(int userId, int listId, String itemName) throws SQLException{
+        String sql = "UPDATE shopping_items SET is_purchased = ? WHERE item_id = ? AND list_id IN (SELECT list_id FROM shopping_lists WHERE user_id = ?)";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setString(1, itemName.trim());
+                statement.setInt(2, listId);
+                statement.setInt(3, userId);
+                if (statement.executeUpdate() == 0){
+                    throw new SQLException("Shopping list not found.");
+                }
+        }
+    }
+
+    public static void setShoppingItemPurchased(int userId, int itemId, boolean purchased) throws SQLException{
+        String sql = "UPDATE shopping_items SET is_purchased = ? WHERE item_id = ? AND list_id IN (SELECT list_id FROM shopping_lists WHERE user_id = ?)";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, purchased ? 1 : 0);
+                statement.setInt(2, itemId);
+                statement.setInt(3, userId);
+                statement.executeUpdate();
+        }
+    }
+
+    public static void removeShoppingItem(int userId, int itemId) throws SQLException{
+        String sql = "DELETE FROM shopping_items WHERE item_id = ? AND list_id IN (SELECT list_id FROM shopping_lists WHERE user_id = ?)";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, itemId);
+                statement.setInt(2, userId);
+                statement.executeUpdate();
+        }
+    }
+
+    public static void clearShoppingItems(int userId, int listId) throws SQLException{
+        String sql = "DELETE FROM shopping_items WHERE list_id = ? AND EXISTS (SELECT 1 FROM shopping_lists WHERE list_id = ? AND user_id = ?)";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, listId);
+                statement.setInt(2, listId);
+                statement.setInt(3, userId);
+                statement.executeUpdate();
         }
     }
 
@@ -26,214 +251,275 @@ public class Database {
         // Connections close automatically
     }
 
-    // User account information
-    public static class Account {
-        public final int id;
-        public final String name;
-        public final String email;
+    private static String hashPassword(char[] password) throws SQLException {
+        byte[] salt = new byte[SALT_LENGTH];
+        RANDOM.nextBytes(salt);
 
-        public Account(int id, String name, String email) {
-            this.id = id;
-            this.name = name;
-            this.email = email;
+        PBEKeySpec spec = new PBEKeySpec(password, salt, HASH_ITERATIONS, HASH_LENGTH);
+        try {
+        SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            byte[] hash = factory.generateSecret(spec).getEncoded();
+            return "pbkdf2$" + HASH_ITERATIONS + "$" + Base64.getEncoder().encodeToString(salt) + "$" + Base64.getEncoder().encodeToString(hash);
+        } catch (Exception e) {
+            throw new SQLException("Error hashing password", e);
+        } finally {
+            spec.clearPassword(); 
         }
     }
 
-    // Saved address or payment method
-    public static class SavedEntry {
-        public final int id;
-        public final String label;
-
-        public SavedEntry(int id, String label) {
-            this.id = id;
-            this.label = label;
-        }
-    }
-
-    // SIGN UP
-    public static Account signUp(String name, String email,
-                                 char[] password) throws SQLException {
-
-        name = name == null ? "" : name.trim();
-        email = email == null ? "" :
-                email.trim().toLowerCase(Locale.ROOT);
-
-        if (name.isEmpty() || name.length() > 100)
-            throw new IllegalArgumentException("Please enter a valid name.");
-
-        if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
-                || email.length() > 255)
-            throw new IllegalArgumentException("Please enter a valid email.");
-
-        if (password == null || password.length < 8 ||
-                new String(password).getBytes(StandardCharsets.UTF_8).length > 72)
-            throw new IllegalArgumentException(
-                    "Password must be at least 8 characters (max 72 bytes).");
-
-        String sql = "INSERT INTO users (name, email, password_hash) "
-                   + "VALUES (?, ?, crypt(?, gen_salt('bf', 10))) "
-                   + "RETURNING user_id";
-
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setString(1, name);
-            statement.setString(2, email);
-            statement.setString(3, new String(password));
-
-            try (ResultSet result = statement.executeQuery()) {
-                result.next();
-                return new Account(result.getInt(1), name, email);
+    private static boolean verifyPassword(char[] password, String storedHash) throws SQLException {
+        try {
+            String[] parts = storedHash.split("\\$");
+            if(parts.length != 4 || !parts[0].equals("pbkdf2")) {
+                return false;
             }
+            int iterations = Integer.parseInt(parts[1]);
+            byte[] salt = Base64.getDecoder().decode(parts[2]);
+            byte[] expectedHash = Base64.getDecoder().decode(parts[3]);
+
+            PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, expectedHash.length * 8);
+
+            try {
+                SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+                byte[] actualHash = factory.generateSecret(spec).getEncoded();
+                return java.security.MessageDigest.isEqual(expectedHash, actualHash);
+            } finally {
+                spec.clearPassword();
+            }
+        } catch (Exception e) {
+                throw new SQLException("Error verifying password", e);
         }
     }
 
-    // LOG IN
-    public static Account logIn(String email, char[] password)
-            throws SQLException {
+    public static Account signUp(String name, String email, char[] password) throws SQLException {
+        if (name == null || name.trim().isEmpty()){
+            throw new IllegalArgumentException("Please enter your name.");
+        }
+        if (email == null || email.trim().isEmpty()){
+            throw new IllegalArgumentException("Please enter your email.");
+        }
+        if (password == null || password.length < 8){
+            throw new IllegalArgumentException("Password must be at least 8 characters.");
+        }
 
-        if (email == null || password == null)
+        String cleanName = name.trim();
+        String cleanEmail = email.trim().toLowerCase();
+        String passwordHash = hashPassword(password);
+        String sql = "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setString(1, cleanName);
+                statement.setString(2, cleanEmail);
+                statement.setString(3, passwordHash);
+                statement.executeUpdate();
+                try (
+                    Statement idStatement = connection.createStatement();
+                    ResultSet result = idStatement.executeQuery("SELECT last_insert_rowid()")
+                ){
+                    if (result.next()){
+                        return new Account(result.getInt(1), cleanName, cleanEmail);
+                    }                    
+                }
+        }
+
+        throw new SQLException("Could not create account.");
+    }
+
+    public static Account logIn(String email, char[] password) throws SQLException {
+        if (email == null || password == null){
             return null;
+        }
 
-        String sql = "SELECT user_id, name, email FROM users "
-                   + "WHERE email = ? "
-                   + "AND password_hash = crypt(?, password_hash)";
-
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setString(1, email.trim().toLowerCase(Locale.ROOT));
-            statement.setString(2, new String(password));
-
-            try (ResultSet result = statement.executeQuery()) {
-                if (result.next()) {
-                    return new Account(
-                            result.getInt(1),
-                            result.getString(2),
-                            result.getString(3));
+        String sql = "SELECT user_id, name, email, password_hash FROM users WHERE email = ?";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setString(1, email.trim().toLowerCase());
+                try (
+                    ResultSet result = statement.executeQuery()){
+                        if (result.next()){
+                            String storedHash = result.getString("password_hash");
+                            if (verifyPassword(password, storedHash)){
+                                return new Account(
+                                    result.getInt("user_id"),
+                                    result.getString("name"),
+                                    result.getString("email")
+                                );
+                            }
+                        }
                 }
-                return null;
-            }
         }
+        return null;
     }
 
-    // Load saved information
-    private static List<SavedEntry> load(String sql, int userId)
-            throws SQLException {
-
-        List<SavedEntry> entries = new ArrayList<>();
-
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setInt(1, userId);
-
-            try (ResultSet result = statement.executeQuery()) {
-                while (result.next()) {
-                    entries.add(new SavedEntry(
-                            result.getInt(1),
-                            result.getString(2)));
+    public static List<SavedEntry> loadAddresses(int userId) throws SQLException {
+        List<SavedEntry> addresses = new ArrayList<>();
+        String sql = "SELECT address_id, address_text FROM saved_addresses WHERE user_id = ?";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, userId);
+                try (
+                    ResultSet result = statement.executeQuery()){
+                        while (result.next()){
+                            addresses.add(new SavedEntry(
+                                result.getInt("address_id"),
+                                result.getString("address_text")
+                            ));
+                        }
                 }
-            }
         }
-
-        return entries;
+        return addresses;
     }
 
-    public static List<SavedEntry> loadAddresses(int userId)
-            throws SQLException {
-        return load(
-                "SELECT address_id, address_text FROM saved_addresses "
-                + "WHERE user_id = ? ORDER BY address_id", userId);
-    }
-
-    public static List<SavedEntry> loadPaymentLabels(int userId)
-            throws SQLException {
-        return load(
-                "SELECT payment_id, payment_label FROM saved_payment_methods "
-                + "WHERE user_id = ? ORDER BY payment_id", userId);
-    }
-
-    // Add saved information
-    private static void add(String sql, int userId, String value)
-            throws SQLException {
-
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setInt(1, userId);
-            statement.setString(2, value);
-            statement.executeUpdate();
+    public static List<SavedEntry> loadPaymentLabels(int userId) throws SQLException {
+        List<SavedEntry> payments = new ArrayList<>();
+        String sql = "SELECT payment_id, payment_label FROM saved_payment_methods WHERE user_id = ?";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, userId);
+                try (
+                    ResultSet result = statement.executeQuery()){
+                        while (result.next()){
+                            payments.add(new SavedEntry(
+                                result.getInt("payment_id"),
+                                result.getString("payment_label")
+                            ));
+                        }
+                }
         }
+        return payments;
     }
 
-    public static void addAddress(int userId, String address)
-            throws SQLException {
+    public static void addAddress(int userId, String address) throws SQLException {
         if (address == null || address.trim().isEmpty()){
-            throw new IllegalArgumentException("Address cannot be empty.");
+            throw new SQLException("Please enter an address.");
         }
 
-        String[] parts = address.split(",");
-        if (parts.length < 4){
-            throw new IllegalArgumentException("Address must include street, city, state, and zip code.");
+        String[] parts = address.split(",", 4);
+        if (parts.length != 4){
+            throw new SQLException("Address must include street, city, state, and zip code.");
         }
 
         String street = parts[0].trim();
         String city = parts[1].trim();
         String state = parts[2].trim();
         String zip = parts[3].trim();
-        String country = "USA";
-        
-        String sql = "INSERT INTO saved_addresses (user_id, address_line1, city, state, postal_code, country, address_text) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
-        try (Connection connection = connect();
-            PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, userId);
-            statement.setString(2, street);
-            statement.setString(3, city);
-            statement.setString(4, state);
-            statement.setString(5, zip);
-            statement.setString(6, country);
-            statement.setString(7, address.trim());
-            statement.executeUpdate();
+        if (street.isEmpty() || city.isEmpty() || state.isEmpty() || zip.isEmpty()){
+            throw new SQLException("Please complete all address fields.");
+        }
+
+        String sql = "INSERT INTO saved_addresses (user_id, address_line1, city, state, postal_code, country, address_text) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, userId);
+                statement.setString(2, street);
+                statement.setString(3, city);
+                statement.setString(4, state);
+                statement.setString(5, zip);
+                statement.setString(6, "USA");
+                statement.setString(7, address.trim());
+                statement.executeUpdate();
         }
     }
 
-    public static void addPaymentLabel(int userId, String label)
-            throws SQLException {
+    public static void addPaymentLabel(int userId, String label) throws SQLException {
         if (label == null || label.trim().isEmpty()){
-            throw new IllegalArgumentException("Payment label cannot be empty.");
+            throw new SQLException("Please enter a payment label.");
         }
-        
-        add("INSERT INTO saved_payment_methods (user_id, payment_label) "
-                + "VALUES (?, ?)", userId, label.trim());
+
+        String sql = "INSERT INTO saved_payment_methods (user_id, payment_label) VALUES (?, ?)";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, userId);
+                statement.setString(2, label.trim());
+                statement.executeUpdate();
+        }
     }
 
-    // Remove saved information
-    private static void remove(String sql, int userId, int id)
-            throws SQLException {
+    public static void removeAddress(int userId, int addressId) throws SQLException {
+        String sql = "DELETE FROM saved_addresses WHERE user_id = ? AND address_id = ?";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, userId);
+                statement.setInt(2, addressId);
+                statement.executeUpdate();
+        }
+    }
 
-        try (Connection connection = connect();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+    public static void removePaymentLabel(int userId, int paymentId) throws SQLException {
+        String sql = "DELETE FROM saved_payment_methods WHERE user_id = ? AND payment_id = ?";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)){
+                statement.setInt(1, userId);
+                statement.setInt(2, paymentId);
+                statement.executeUpdate();
+        }
+    }
 
+    public static int saveOrder(int userId, String customerName, String address, String paymentMethod, double orderTotal) throws SQLException {
+        String sql = "INSERT INTO orders (user_id, customer_name, address, payment_method, order_total, order_status) VALUES (?, ?, ?, ?, ?, 'Placed')";
+
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS))
+        {
             statement.setInt(1, userId);
-            statement.setInt(2, id);
+            statement.setString(2, customerName);
+            statement.setString(3, address);
+            statement.setString(4, paymentMethod);
+            statement.setDouble(5, orderTotal);
             statement.executeUpdate();
+
+            try (
+                ResultSet result = statement.getGeneratedKeys()) {
+                if (result.next()) {
+                    return result.getInt(1);
+                }
+            }
+        }
+
+        throw new SQLException("Could not save the order");
+    }
+
+    public static void updateOrderStatus(int orderId, String newStatus) throws SQLException{
+        String sql = "UPDATE orders SET order_status = ? WHERE order_id = ?";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)
+        ){
+            statement.setString(1, newStatus);
+            statement.setInt(2, orderId);
+            int rowsUpdated = statement.executeUpdate();
+            if ( rowsUpdated == 0){
+                throw new SQLException("Order not found");
+            }
         }
     }
 
-    public static void removeAddress(int userId, int addressId)
-            throws SQLException {
-        remove("DELETE FROM saved_addresses "
-                + "WHERE user_id = ? AND address_id = ?",
-                userId, addressId);
-    }
+    public static String getOrderStatus(int orderId) throws SQLException {
 
-    public static void removePaymentLabel(int userId, int paymentId)
-            throws SQLException {
-        remove("DELETE FROM saved_payment_methods "
-                + "WHERE user_id = ? AND payment_id = ?",
-                userId, paymentId);
+        String sql = "SELECT order_status FROM orders WHERE order_id = ?";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)
+        ){
+            statement.setInt(1, orderId);
+            try (
+                ResultSet result = statement.executeQuery()){
+                if (result.next()){
+                    return result.getString("order_status");
+                }
+            }
+        }
+
+        throw new SQLException("Order not found.");
     }
 }

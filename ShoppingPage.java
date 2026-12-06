@@ -7,6 +7,9 @@ import java.util.Map;
 public class ShoppingPage extends JPanel {
     private Map<String, Integer> cart;
     private Map<String, Double> prices;
+    private Map<String, JButton> addButtons = new HashMap<>();
+    private Map<String, JPanel> quantityPanels = new HashMap<>();
+    private Map<String, JLabel> quantityLabels = new HashMap<>();
     public ShoppingPage(CardLayout pages, JPanel mainPanel, Map<String, Integer> cart, Map<String, Double> prices, Checkout checkout){
         this.cart = cart;
         this.prices = prices;
@@ -101,6 +104,7 @@ public class ShoppingPage extends JPanel {
         JLabel productPrice = new JLabel(String.format("$%.2f", price));
         JLabel productImage = new JLabel(image);
         JButton addButton = new JButton("Add to cart");
+        addButtons.put(name, addButton);
         
         JPanel quantityPanel = new JPanel();
         JButton minusButton = new JButton("-");
@@ -110,6 +114,8 @@ public class ShoppingPage extends JPanel {
         quantityPanel.add(quantityLabel);
         quantityPanel.add(plusButton);
         quantityPanel.setVisible(false);
+        quantityPanels.put(name, quantityPanel);
+        quantityLabels.put(name, quantityLabel);
 
         addButton.addActionListener(e -> {
             cart.put(name, 1);
@@ -143,5 +149,16 @@ public class ShoppingPage extends JPanel {
         card.add(quantityPanel);
 
         return card;
+    }
+
+    public void resetCart(){
+        cart.clear();
+        for (String name : addButtons.keySet()){
+            addButtons.get(name).setVisible(true);
+            quantityPanels.get(name).setVisible(false);
+            quantityLabels.get(name).setText("1");
+        }
+        revalidate();
+        repaint();
     }
 }

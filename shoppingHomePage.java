@@ -23,6 +23,7 @@ public class shoppingHomePage{
         JPanel shoppingList = new ShoppingList(pages, mainPanel);
         Checkout checkout = new Checkout(pages, mainPanel, cart, prices);
         ShoppingPage shoppingPage = new ShoppingPage(pages, mainPanel, cart, prices, checkout);
+        checkout.setOnOrderCompleted(shoppingPage::resetCart);
         JPanel userProfile = new UserProfile(pages, mainPanel);
 
         JLabel title = new JLabel("Shopping App");

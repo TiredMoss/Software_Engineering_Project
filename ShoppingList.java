@@ -1,9 +1,10 @@
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 
 public class ShoppingList extends JPanel {
-    public ShoppingList(CardLayout pages, JPanel mainPanel){
+    public ShoppingList(CardLayout pages, JPanel mainPanel) {
         setLayout(new BorderLayout(10, 10));
         setBackground(new Color(182, 214, 255));
 
@@ -27,7 +28,7 @@ public class ShoppingList extends JPanel {
 
         addButton.addActionListener(e -> {
             String item = itemInput.getText().trim();
-            if (!item.isEmpty()){
+            if (!item.isEmpty()) {
                 list.addElement("• " + item);
                 itemInput.setText("");
             }
@@ -36,16 +37,16 @@ public class ShoppingList extends JPanel {
         itemInput.addActionListener(e -> addButton.doClick());
 
         itemList.addMouseListener(new MouseAdapter() {
-            public void mouseClicked(MouseEvent e){
+            public void mouseClicked(MouseEvent e) {
                 int index = itemList.locationToIndex(e.getPoint());
-                if (index != -1 && itemList.getCellBounds(index, index).contains(e.getPoint())){
+                if (index != -1 && itemList.getCellBounds(index, index).contains(e.getPoint())) {
                     String item = list.getElementAt(index);
-                    if (e.getClickCount() == 2){
+                    if (e.getClickCount() == 2) {
                         list.remove(index);
-                    }else if(e.getClickCount() == 1){
-                        if (item.startsWith("✓ ")){
+                    } else if (e.getClickCount() == 1) {
+                        if (item.startsWith("✓ ")) {
                             item = item.substring(2);
-                        }else{
+                        } else {
                             item = "✓ " + item;
                         }
 
@@ -62,8 +63,10 @@ public class ShoppingList extends JPanel {
 
         JButton clearButton = new JButton("Clear List");
         clearButton.addActionListener(e -> {
-            int choice = JOptionPane.showConfirmDialog(this, "Are you sure you want to clear the list?", "Clear List", JOptionPane.YES_NO_OPTION);
-            if (choice == JOptionPane.YES_OPTION){
+            int choice = JOptionPane.showConfirmDialog(this,
+                    "Are you sure you want to clear the list?",
+                    "Clear List", JOptionPane.YES_NO_OPTION);
+            if (choice == JOptionPane.YES_OPTION) {
                 list.clear();
             }
         });

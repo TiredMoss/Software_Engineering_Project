@@ -12,6 +12,14 @@ public class Checkout extends JPanel {
     private JLabel totalLabel;
     private JPanel paymentPanel;
     private Database.Account currentUser;
+    private Runnable onOrderCompleted;
+    private int currentOrderId = -1;
+    private String lastStatus = "";
+    private Timer orderProgressTimer;
+
+    public void setOnOrderCompleted(Runnable action){
+        this.onOrderCompleted = action;
+    }
 
     public void setCurrentUser(Database.Account user){
         this.currentUser = user;
@@ -40,6 +48,7 @@ public class Checkout extends JPanel {
         back.addActionListener(e -> {
             pages.show(mainPanel, "Shopping Page");
         });
+
         JButton pay = new JButton("Pay Now");
         pay.setFont(new Font("Sans", Font.BOLD, 16));
         pay.setBackground(new Color(186, 221, 252));
@@ -52,6 +61,9 @@ public class Checkout extends JPanel {
         bottomPanel.add(pay);
         add(bottomPanel, BorderLayout.SOUTH);
         refreshCart();
+
+        Timer statusTimer = new Timer(3000, e -> checkOrderStatus());
+        statusTimer.start();
     }
 
     public void refreshCart(){
@@ -195,8 +207,23 @@ public class Checkout extends JPanel {
                     Database.addPaymentLabel(currentUser.id, payment);
                 }
 
-                JOptionPane.showMessageDialog(paymentPanel, "Your order has been completed!");
-                cart.clear();
+                double orderTotal = 0;
+                for (String itemName : cart.keySet()){
+                    orderTotal += prices.get(itemName) * cart.get(itemName);
+                }
+
+                int orderId = Database.saveOrder(currentUser.id, name, address, payment, orderTotal);
+                currentOrderId = orderId;
+                lastStatus = "Placed";
+                showOrderStatusPopup(orderId, "Placed");
+                startOrderProgression(orderId);
+
+                if (onOrderCompleted != null){
+                    onOrderCompleted.run();
+                }else{
+                    cart.clear();
+                }
+
                 refreshCart();
                 pages.show(mainPanel, "Home");
             } catch (SQLException ex){
@@ -206,5 +233,75 @@ public class Checkout extends JPanel {
 
         mainPanel.add(paymentPanel, "Payment");
         pages.show(mainPanel, "Payment");
+    }
+
+
+    private void showOrderStatusPopup(int orderId, String status){
+        String message;
+        switch (status){
+            case "Placed":
+                message = "Your order has been completed!";
+                break;
+
+            case "Processing":
+                message = "Your order is now being prepared!";
+                break;
+
+            case "Shipped":
+                message = "Your order has been shipped!";
+                break;
+
+            case "Delivered":
+                message = "Your order has been delivered. Enjoy your purchase!";
+                break;
+
+            default:
+                message = "Your order status has been updated to: " + status;
+                break;
+        }
+
+        JOptionPane.showMessageDialog(this, "Order #" + orderId + "\n\n" + message, "Order Status Update", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void checkOrderStatus(){
+        if (currentOrderId == -1){
+            return;
+        }
+        try {
+            String currentStatus = Database.getOrderStatus(currentOrderId);
+            if (!currentStatus.equals(lastStatus)){
+                lastStatus = currentStatus;
+                showOrderStatusPopup(currentOrderId, currentStatus);
+            }
+        } catch (SQLException ex){
+            System.out.println("Error checking order status: " + ex.getMessage());
+        }
+    }
+
+    private void startOrderProgression(int orderId){
+        if (orderProgressTimer != null){
+            orderProgressTimer.stop();
+        }
+
+        String[] statuses = {"Processing", "Shipped", "Delivered"};
+        int[] currentStep = {0};
+        orderProgressTimer = new Timer(5000, e -> {
+            if (currentStep[0] < statuses.length){
+                String newStatus = statuses[currentStep[0]];
+                try {
+                    Database.updateOrderStatus(orderId, newStatus);
+                    currentStep[0]++;
+                } catch (SQLException ex){
+                    orderProgressTimer.stop();
+                    JOptionPane.showMessageDialog(this, "Error updating order status: " + ex.getMessage());
+                }
+            }
+
+            if (currentStep[0] >= statuses.length){
+                orderProgressTimer.stop();
+            }
+        });
+
+        orderProgressTimer.start();
     }
 }
