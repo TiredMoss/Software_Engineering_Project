@@ -24,7 +24,7 @@ public class AuthPage extends JPanel {
         this.onLogin = onLogin;
         setLayout(new BorderLayout());
 
-        JLabel title = new JLabel("Shopping List App", SwingConstants.CENTER);
+        JLabel title = new JLabel("Daily Shopper", SwingConstants.CENTER);
         title.setFont(new Font("Arial", Font.BOLD, 30));
         title.setBorder(BorderFactory.createEmptyBorder(25, 0, 15, 10));
         add(title, BorderLayout.NORTH);

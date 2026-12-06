@@ -3,6 +3,7 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -43,6 +44,38 @@ public class Database {
             this.id = id;
             this.name = name;
             this.purchased = purchased;
+        }
+    }
+
+    public static class Order{
+        public int orderId;
+        public String customerName;
+        public String address;
+        public String paymentMethod;
+        public double orderTotal;
+        public String orderStatus;
+        public String orderDate;
+
+        public Order(int orderId, String customerName, String address, String paymentMethod, double orderTotal, String orderStatus, String orderDate) {
+            this.orderId = orderId;
+            this.customerName = customerName;
+            this.address = address;
+            this.paymentMethod = paymentMethod;
+            this.orderTotal = orderTotal;
+            this.orderStatus = orderStatus;
+            this.orderDate = orderDate;
+        }
+    }
+
+    public static class OrderItem{
+        public String itemName;
+        public int quantity;
+        public double unitPrice;
+
+        public OrderItem(String itemName, int quantity, double unitPrice){
+            this.itemName = itemName;
+            this.quantity = quantity;
+            this.unitPrice = unitPrice;
         }
     }
 
@@ -486,6 +519,23 @@ public class Database {
         throw new SQLException("Could not save the order");
     }
 
+    public static void saveOrderItems(int orderId, Map<String, Integer> cart, Map<String, Double> prices) throws SQLException {
+        String sql = "INSERT INTO order_items (order_id, item_name, quantity, unit_price) VALUES (?, ?, ?, ?)";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)
+        ){
+            for (String itemName : cart.keySet()) {
+                statement.setInt(1, orderId);
+                statement.setString(2, itemName);
+                statement.setInt(3, cart.get(itemName));
+                statement.setDouble(4, prices.get(itemName));
+                statement.addBatch();
+            }
+            statement.executeBatch();
+        }
+    }
+
     public static void updateOrderStatus(int orderId, String newStatus) throws SQLException{
         String sql = "UPDATE orders SET order_status = ? WHERE order_id = ?";
         try (
@@ -518,5 +568,42 @@ public class Database {
         }
 
         throw new SQLException("Order not found.");
+    }
+
+    public static List<Order> loadOrders(int userId) throws SQLException{
+        List<Order> orders = new ArrayList<>();
+
+        String sql = "SELECT order_id, customer_name, address, payment_method, order_total, order_status, order_date FROM orders WHERE user_id = ? ORDER BY order_date DESC";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            statement.setInt(1, userId);
+            try (ResultSet result = statement.executeQuery()){
+                while (result.next()){
+                    orders.add(new Order(result.getInt("order_id"), result.getString("customer_name"), 
+                result.getString("address"), result.getString("payment_method"), result.getDouble("order_total"),
+                result.getString("order_status"), result.getString("order_date")));
+                }
+            }
+        }
+        return orders;
+    }
+
+    public static List<OrderItem> loadOrderItems(int orderId) throws SQLException {
+        List<OrderItem> items = new ArrayList<>();
+        String sql = "SELECT item_name, quantity, unit_price FROM order_items WHERE order_id = ?";
+        try (
+            Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)
+        ){
+            statement.setInt(1, orderId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    items.add(new OrderItem(result.getString("item_name"), result.getInt("quantity"), result.getDouble("unit_price")));
+                }
+            }
+        }
+        return items;
     }
 }

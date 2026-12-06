@@ -258,6 +258,7 @@ public class Checkout extends JPanel {
                 }
 
                 int orderId = Database.saveOrder(currentUser.id, name, address, payment, orderTotal);
+                Database.saveOrderItems(orderId, cart, prices);
                 currentOrderId = orderId;
                 lastStatus = "Placed";
                 showOrderStatusPopup(orderId, "Placed");

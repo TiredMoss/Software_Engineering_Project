@@ -24,12 +24,14 @@ public class shoppingHomePage{
         ShoppingPage shoppingPage = new ShoppingPage(pages, mainPanel, cart, prices, checkout);
         checkout.setOnOrderCompleted(shoppingPage::resetCart);
         JPanel userProfile = new UserProfile(pages, mainPanel);
+        OrderHistory orderHistory = new OrderHistory(pages, mainPanel, -1);
 
         JLabel title = new JLabel("Shopping App");
         JButton editList = new JButton("Edit Shopping List");
         JButton goShop = new JButton("Go Shopping");
         JButton userP = new JButton("User Profile");
         JButton checkoutButton = new JButton("Checkout");
+        JButton orderHistoryButton = new JButton("Order History");
 
         JPanel menu = new JPanel();
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
@@ -41,6 +43,8 @@ public class shoppingHomePage{
         menu.add(userP);
         menu.add(Box.createVerticalStrut(20));
         menu.add(checkoutButton);
+        menu.add(Box.createVerticalStrut(20));
+        menu.add(orderHistoryButton);
 
         JPanel wrapper = new JPanel(new GridBagLayout());
         wrapper.setOpaque(false);
@@ -55,6 +59,7 @@ public class shoppingHomePage{
         // Login and signup page
         AuthPage auth = new AuthPage(account -> {
             checkout.setCurrentUser(account);
+            orderHistory.setUserId(account.id);
             title.setText("Welcome, " + account.name + "!");
             pages.show(mainPanel, "Home");
         });
@@ -66,12 +71,13 @@ public class shoppingHomePage{
         mainPanel.add(shoppingPage, "Shopping Page");
         mainPanel.add(userProfile, "User Profile");
         mainPanel.add(checkout, "Checkout");
+        mainPanel.add(orderHistory, "Order History");
         // Button styling
         title.setFont(new Font("SansSerif", Font.BOLD, 32));
         title.setHorizontalAlignment(SwingConstants.CENTER);
         title.setBorder(BorderFactory.createEmptyBorder(30, 0, 20, 0));
 
-        JButton[] buttons = {editList, goShop, userP, checkoutButton};
+        JButton[] buttons = {editList, goShop, userP, checkoutButton, orderHistoryButton};
         for (JButton button : buttons){
             button.setPreferredSize(new Dimension(300, 65));
             button.setMaximumSize(new Dimension(300, 65));
@@ -86,10 +92,12 @@ public class shoppingHomePage{
         goShop.setBackground(new Color(100, 180, 120));
         userP.setBackground(new Color(224, 149, 251));
         checkoutButton.setBackground(new Color(255, 105, 180));
+        orderHistoryButton.setBackground(new Color(255, 234, 140));
         editList.setIcon(loadIcon("icons/list-solid.png"));
         goShop.setIcon(loadIcon("icons/cart-shopping-solid.png"));
         userP.setIcon(loadIcon("icons/user-solid.png"));
         checkoutButton.setIcon(loadIcon("icons/credit-card-solid.png"));
+        orderHistoryButton.setIcon(loadIcon("icons/truck-solid.png"));
 
         // Navigation
         editList.addActionListener(e -> {
@@ -104,6 +112,10 @@ public class shoppingHomePage{
 
         checkoutButton.addActionListener(e -> {
             pages.show(mainPanel, "Checkout");
+        });
+        orderHistoryButton.addActionListener(e -> {
+            orderHistory.refreshOrders();
+            pages.show(mainPanel, "Order History");
         });
 
         homeFrame.add(mainPanel);
