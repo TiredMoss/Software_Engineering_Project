@@ -9,22 +9,36 @@ public class ShoppingList extends JPanel {
         setBackground(new Color(182, 214, 255));
 
         JLabel title = new JLabel("My Shopping List", SwingConstants.CENTER);
-        title.setFont(new Font("Sans", Font.BOLD, 26));
+        title.setFont(new Font("SansSerif", Font.BOLD, 32));
+        title.setBorder(BorderFactory.createEmptyBorder(30, 0, 20,0));
         add(title, BorderLayout.NORTH);
 
-        JPanel inputPanel = new JPanel();
+        JPanel panel = new JPanel(new BorderLayout(10, 15));
+        panel.setOpaque(false);
+        JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
+        inputPanel.setOpaque(false);
+
         JTextField itemInput = new JTextField(20);
+        itemInput.setFont(new Font("SansSerif", Font.PLAIN, 18));
+        itemInput.setPreferredSize(new Dimension(250, 40));
         JButton addButton = new JButton("Add to List");
+        addButton.setPreferredSize(new Dimension(150, 40));
+        addButton.setBackground(new Color(100, 180, 120));
+        addButton.setFont(new Font("SansSerif", Font.BOLD, 16));
+        addButton.setIcon(loadIcon("icons/plus-solid.png"));
 
         inputPanel.add(itemInput);
         inputPanel.add(addButton);
 
         DefaultListModel<String> list = new DefaultListModel<>();
         JList<String> itemList = new JList<>(list);
-        itemList.setFont(new Font("Sans", Font.PLAIN, 18));
+        itemList.setFont(new Font("SansSerif", Font.PLAIN, 18));
         itemList.setBackground(Color.white);
+        itemList.setFixedCellHeight(35);
+        itemList.setBorder(BorderFactory.createEmptyBorder(10, 10, 10,10));
 
         JScrollPane scroll = new JScrollPane(itemList);
+        scroll.setPreferredSize(new Dimension(480, 250));
 
         addButton.addActionListener(e -> {
             String item = itemInput.getText().trim();
@@ -45,20 +59,15 @@ public class ShoppingList extends JPanel {
                         list.remove(index);
                     } else if (e.getClickCount() == 1) {
                         if (item.startsWith("✓ ")) {
-                            item = item.substring(2);
+                            item = "• " + item.substring(2);
                         } else {
-                            item = "✓ " + item;
+                            item = "✓ " + item.substring(2);
                         }
 
                         list.setElementAt(item, index);
                     }
                 }
             }
-        });
-
-        JButton back = new JButton("Back to Home");
-        back.addActionListener(e -> {
-            pages.show(mainPanel, "Home");
         });
 
         JButton clearButton = new JButton("Clear List");
@@ -71,12 +80,55 @@ public class ShoppingList extends JPanel {
             }
         });
 
-        inputPanel.add(clearButton);
+        JButton back = new JButton("Back to Home");
+        back.addActionListener(e -> {
+            pages.show(mainPanel, "Home");
+        });
 
-        JPanel bottomPanel = new JPanel(new BorderLayout());
-        bottomPanel.add(inputPanel, BorderLayout.CENTER);
-        bottomPanel.add(back, BorderLayout.SOUTH);
-        add(bottomPanel, BorderLayout.SOUTH);
-        add(scroll, BorderLayout.CENTER);
+        JButton[] buttons = {clearButton, back};
+        for (JButton button : buttons){
+            button.setPreferredSize(new Dimension(190, 45));
+            button.setFont(new Font("SansSerif", Font.BOLD, 16));
+            button.setIconTextGap(10);
+        }
+
+        clearButton.setBackground(new Color(255, 182, 193));
+        clearButton.setIcon(loadIcon("icons/trash-solid.png"));
+        back.setBackground(new Color(224, 149, 251));
+        back.setIcon(loadIcon("icons/house-solid.png"));
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 5));
+        buttonPanel.setOpaque(false);
+        buttonPanel.add(clearButton);
+        buttonPanel.add(back);
+        
+        JLabel instructions = new JLabel("Click to check off | Double-click to remove", SwingConstants.CENTER);
+        instructions.setFont(new Font("SansSerif", Font.PLAIN, 13));
+
+        JPanel bottomPanel = new JPanel(new BorderLayout(5, 5));
+        bottomPanel.setOpaque(false);
+        bottomPanel.add(instructions, BorderLayout.NORTH);
+        bottomPanel.add(buttonPanel, BorderLayout.CENTER);
+
+        panel.add(inputPanel, BorderLayout.NORTH);
+        panel.add(scroll, BorderLayout.CENTER);
+        panel.add(bottomPanel, BorderLayout.SOUTH);
+
+        JPanel wrapper = new JPanel(new GridLayout());
+        wrapper.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(0, 0, 100, 0);
+        wrapper.add(panel, gbc);
+        add(wrapper, BorderLayout.CENTER);
+    }
+
+    private ImageIcon loadIcon(String path){
+        ImageIcon icon = new ImageIcon(path);
+        if (icon.getIconWidth() <= 0){
+            System.err.println("Icon not found: " + path);
+            return null;
+        }
+        Image image = icon.getImage().getScaledInstance(22, 22, Image.SCALE_SMOOTH);
+        return new ImageIcon(image);
     }
 }

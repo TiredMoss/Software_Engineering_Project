@@ -1,7 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -17,6 +16,10 @@ public class Checkout extends JPanel {
     private String lastStatus = "";
     private Timer orderProgressTimer;
 
+    private final Color backgroundColor = new Color(182, 214, 255);
+    private final Color greenColor = new Color(100, 180, 120);
+    private final Color purpleColor = new Color(224, 149, 251);
+
     public void setOnOrderCompleted(Runnable action){
         this.onOrderCompleted = action;
     }
@@ -29,37 +32,53 @@ public class Checkout extends JPanel {
         this.cart = cart;
         this.prices = prices;
         setLayout(new BorderLayout());
+        setBackground(backgroundColor);
         JLabel title = new JLabel("My Checkout Page");
+        title.setIconTextGap(15);
         title.setFont(new Font("Sans", Font.BOLD, 24));
         add(title, BorderLayout.NORTH);
 
+        JPanel panel = new JPanel(new BorderLayout(10, 15));
+        panel.setOpaque(false);
+
         itemsPanel = new JPanel();
         itemsPanel.setLayout(new BoxLayout(itemsPanel, BoxLayout.Y_AXIS));
+        itemsPanel.setBackground(Color.white);
+
         JScrollPane scroll = new JScrollPane(itemsPanel);
-        add(scroll, BorderLayout.CENTER);
+        scroll.setPreferredSize(new Dimension(620, 280));
+        panel.add(scroll, BorderLayout.CENTER);
 
-        JPanel bottomPanel = new JPanel();
-        bottomPanel.setLayout(new FlowLayout());
-        totalLabel = new JLabel("Total: $0.00");
-        totalLabel.setFont(new Font("Sans", Font.BOLD, 20));
+        totalLabel = new JLabel("Total: $0.00", SwingConstants.CENTER);
+        totalLabel.setFont(new Font("SansSerif", Font.BOLD, 24));
+        totalLabel.setForeground(new Color(35, 65, 100));
 
-        JButton back = new JButton("Back to Shopping");
-        back.setBackground(new Color(182, 214, 255));
+        JButton back = createButton("Back to Shopping", purpleColor);
         back.addActionListener(e -> {
             pages.show(mainPanel, "Shopping Page");
         });
 
-        JButton pay = new JButton("Pay Now");
-        pay.setFont(new Font("Sans", Font.BOLD, 16));
-        pay.setBackground(new Color(186, 221, 252));
+        JButton pay = createButton("Pay Now", greenColor);
         pay.addActionListener(e -> {
             showPaymentForm(pages, mainPanel);
         });
 
-        bottomPanel.add(totalLabel);
-        bottomPanel.add(back);
-        bottomPanel.add(pay);
-        add(bottomPanel, BorderLayout.SOUTH);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 5));
+        buttons.setOpaque(false);
+        buttons.add(back);
+        buttons.add(pay);
+
+        JPanel bottomPanel = new JPanel(new BorderLayout(5, 15));
+        bottomPanel.setOpaque(false);
+        bottomPanel.add(totalLabel, BorderLayout.NORTH);
+        bottomPanel.add(buttons, BorderLayout.SOUTH);
+        panel.add(bottomPanel, BorderLayout.SOUTH);
+
+        title.setIcon(loadIcon("icons/cart.png", 40));
+        title.setIconTextGap(15);
+        back.setIcon(loadIcon("icons/back.png", 22));
+        pay.setIcon(loadIcon("icons/checkout.png", 22));
+        add(centerPanel(panel, 100), BorderLayout.CENTER);
         refreshCart();
 
         Timer statusTimer = new Timer(3000, e -> checkOrderStatus());
@@ -71,7 +90,10 @@ public class Checkout extends JPanel {
         double total = 0;
 
         if (cart.isEmpty()){
-            itemsPanel.add(new JLabel("Your cart is empty! Feel free to browse the items."));
+            JLabel emptyMessage = new JLabel("Your cart is empty! Feel free to browse the items.");
+            emptyMessage.setFont(new Font("SansSerif", Font.PLAIN, 16));
+            emptyMessage.setBorder(BorderFactory.createEmptyBorder(20, 15, 20, 15));
+            itemsPanel.add(emptyMessage);
         }
 
         for (String name : cart.keySet()){
@@ -82,8 +104,8 @@ public class Checkout extends JPanel {
 
             JLabel item = new JLabel("- " + name + " | Quantity: " + quantity + " | Price: $" + String.format("%.2f", price) + 
             " | Subtotal: $" + String.format("%.2f", itemTotal));
-            item.setFont(new Font("Sans", Font.PLAIN, 16));
-            item.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            item.setFont(new Font("SansSerif", Font.PLAIN, 16));
+            item.setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
             itemsPanel.add(item);
         }
 
@@ -103,27 +125,6 @@ public class Checkout extends JPanel {
             JOptionPane.showMessageDialog(this, "Your cart is empty! Please add items before proceeding to payment.");
             return;
         }
-        
-        if (paymentPanel != null){
-            mainPanel.remove(paymentPanel);
-        }
-
-        paymentPanel = new JPanel();
-        paymentPanel.setLayout(new GridLayout(0, 2, 10, 10));
-        paymentPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-
-        paymentPanel.setLayout(new GridLayout(0, 2, 10, 10));
-        paymentPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        JLabel title = new JLabel("Payment Information");
-        title.setFont(new Font("Sans", Font.BOLD, 22));
-
-        JComboBox<String> addressDropdown = new JComboBox<>();
-        JTextField addressField = new JTextField();
-        JCheckBox saveAddress = new JCheckBox("Save this address");
-        JComboBox<String> paymentDropdown = new JComboBox<>();
-        JTextField paymentField = new JTextField();
-        JCheckBox savePayment = new JCheckBox("Save this payment method");
-        JTextField nameField = new JTextField();
 
         List<Database.SavedEntry> addresses;
         List<Database.SavedEntry> paymentMethods;
@@ -134,6 +135,34 @@ public class Checkout extends JPanel {
             JOptionPane.showMessageDialog(this, "Error loading saved information: " + e.getMessage());
             return;
         }
+
+        if (paymentPanel != null){
+            mainPanel.remove(paymentPanel);
+        }
+
+        paymentPanel = new JPanel(new BorderLayout());
+        paymentPanel.setBackground(backgroundColor);
+        JLabel title = new JLabel("Payment Information");
+        title.setIcon(loadIcon("icons/credit-card-solid.png", 40));
+        title.setIconTextGap(15);
+        paymentPanel.add(title, BorderLayout.NORTH);
+
+        JPanel panel = new JPanel(new BorderLayout(10, 20));
+        panel.setOpaque(false);
+
+        JPanel fields = new JPanel(new GridLayout(0, 2, 15, 15));
+        fields.setOpaque(false);
+
+        JTextField nameField = new JTextField();
+        JComboBox<String> addressDropdown = new JComboBox<>();
+        JTextField addressField = new JTextField();
+        JCheckBox saveAddress = new JCheckBox("Save this address");
+        JComboBox<String> paymentDropdown = new JComboBox<>();
+        JTextField paymentField = new JTextField();
+        JCheckBox savePayment = new JCheckBox("Save this payment method");
+
+        saveAddress.setOpaque(false);
+        savePayment.setOpaque(false);
 
         addressDropdown.addItem("Enter new address");
         for (Database.SavedEntry address : addresses){
@@ -162,27 +191,43 @@ public class Checkout extends JPanel {
             }
         });
 
-        paymentPanel.add(title);
-        paymentPanel.add(new JLabel(""));
-        paymentPanel.add(new JLabel("Full Name:"));
-        paymentPanel.add(nameField);
-        paymentPanel.add(new JLabel("Saved Addresses:"));
-        paymentPanel.add(addressDropdown);
-        paymentPanel.add(new JLabel("Delivery Address:"));
-        paymentPanel.add(addressField);
-        paymentPanel.add(new JLabel(""));
-        paymentPanel.add(saveAddress);
-        paymentPanel.add(new JLabel("Saved Payment Methods:"));
-        paymentPanel.add(paymentDropdown);
-        paymentPanel.add(new JLabel("Payment Method:"));
-        paymentPanel.add(paymentField);
-        paymentPanel.add(new JLabel(""));
-        paymentPanel.add(savePayment);
+        fields.add(new JLabel("Full Name:"));
+        fields.add(nameField);
+        fields.add(new JLabel("Saved Addresses:"));
+        fields.add(addressDropdown);
+        fields.add(new JLabel("Delivery Address:"));
+        fields.add(addressField);
+        fields.add(new JLabel(""));
+        fields.add(saveAddress);
+        fields.add(new JLabel("Saved Payment Methods:"));
+        fields.add(paymentDropdown);
+        fields.add(new JLabel("Payment Method:"));
+        fields.add(paymentField);
+        fields.add(new JLabel(""));
+        fields.add(savePayment);
 
-        JButton pay = new JButton("Confirm Pay");
-        JButton back = new JButton("Back to Checkout");
-        paymentPanel.add(back);
-        paymentPanel.add(pay);
+        for (Component component : fields.getComponents()){
+            component.setFont(new Font("SansSerif", Font.PLAIN, 16));
+            if (component instanceof JLabel){
+                component.setFont(new Font("SansSerif", Font.BOLD, 16));
+            } else if(component instanceof JTextField || component instanceof JComboBox){
+                component.setPreferredSize(new Dimension(280, 35));
+            }
+        }
+
+        JButton pay = createButton("Confirm Pay", greenColor);
+        JButton back = createButton("Back to Checkout", purpleColor);
+        pay.setIcon(loadIcon("icons/circle-check-solid.png", 22));
+        back.setIcon(loadIcon("icons/arrow-left-solid.png", 22));
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
+        buttons.setOpaque(false);
+        buttons.add(back);
+        buttons.add(pay);
+        panel.add(fields, BorderLayout.CENTER);
+        panel.add(buttons, BorderLayout.SOUTH);
+        paymentPanel.add(panel, BorderLayout.CENTER);
+
         back.addActionListener(e -> {
             pages.show(mainPanel, "Checkout");
         });
@@ -303,5 +348,43 @@ public class Checkout extends JPanel {
         });
 
         orderProgressTimer.start();
+    }
+
+    private JLabel createTitle(String text){
+        JLabel title = new JLabel(text, SwingConstants.CENTER);
+        title.setFont(new Font("SansSerif", Font.BOLD, 32));
+        title.setForeground(new Color(35, 65, 100));
+        title.setBorder(BorderFactory.createEmptyBorder(30, 0, 20, 0));
+        return title;
+    }
+
+    private JButton createButton(String text, Color color){
+        JButton button = new JButton(text);
+        button.setFont(new Font("SansSerif", Font.BOLD, 16));
+        button.setBackground(color);
+        button.setPreferredSize(new Dimension(210, 45));
+        button.setIconTextGap(10);
+        return button;
+    }
+
+    private JPanel centerPanel(JPanel panel, int bottomSpacing){
+        JPanel wrapper = new JPanel(new GridLayout());
+        wrapper.setOpaque(false);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(0, 0, bottomSpacing, 0);
+        wrapper.add(panel, gbc);
+        return wrapper;
+    }
+
+    private ImageIcon loadIcon(String path, int size){
+        ImageIcon icon = new ImageIcon(path);
+        if (icon.getIconWidth() <= 0){
+            System.err.println("Icon not found: " + path);
+            return null;
+        }
+
+        Image image = icon.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
+        return new ImageIcon(image);
     }
 }
