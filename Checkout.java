@@ -350,14 +350,6 @@ public class Checkout extends JPanel {
         orderProgressTimer.start();
     }
 
-    private JLabel createTitle(String text){
-        JLabel title = new JLabel(text, SwingConstants.CENTER);
-        title.setFont(new Font("SansSerif", Font.BOLD, 32));
-        title.setForeground(new Color(35, 65, 100));
-        title.setBorder(BorderFactory.createEmptyBorder(30, 0, 20, 0));
-        return title;
-    }
-
     private JButton createButton(String text, Color color){
         JButton button = new JButton(text);
         button.setFont(new Font("SansSerif", Font.BOLD, 16));
