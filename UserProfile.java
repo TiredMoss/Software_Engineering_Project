@@ -6,6 +6,9 @@ import java.util.Map;
 
 public class UserProfile extends JPanel {
         
+    private JTextField nameField;
+    private JTextField emailField;
+    private JTextField userIdField;
     private final Map<String, String> profile = new HashMap<>();
     public UserProfile(CardLayout pages, JPanel userProfile) {
 
@@ -41,18 +44,21 @@ public class UserProfile extends JPanel {
         JPanel fields = new JPanel(new GridLayout(3, 2, 15, 15));
         fields.setOpaque(false);
 
-        JTextField nameField = new JTextField(20);
-        JTextField emailField = new JTextField(20);
-        JTextField phoneField = new JTextField(20);
+        nameField = new JTextField(20);
+        emailField = new JTextField(20);
+        userIdField = new JTextField(20);
+        nameField.setEditable(false);
+        emailField.setEditable(false);
+        userIdField.setEditable(false);
 
         fields.add(new JLabel("Name:"));
         fields.add(nameField);
         fields.add(new JLabel("Email:"));
         fields.add(emailField);
-        fields.add(new JLabel("Phone Number:"));
-        fields.add(phoneField);
+        fields.add(new JLabel("User ID:"));
+        fields.add(userIdField);
 
-        JTextField[] inputs = {nameField, emailField, phoneField};
+        JTextField[] inputs = {nameField, emailField, userIdField};
         for (JTextField input : inputs) {
             input.setFont(new Font("SansSerif", Font.PLAIN, 16));
             input.setPreferredSize(new Dimension(230, 35));
@@ -66,25 +72,25 @@ public class UserProfile extends JPanel {
 
         panel.add(fields, BorderLayout.CENTER);
 
-        JButton saveButton = new JButton("Save Profile");
         JButton back = new JButton("Back to Home");
+        JButton logOut = new JButton("Log out");
 
-        JButton[] buttons = {saveButton, back};
+        JButton[] buttons = {back, logOut};
         for (JButton button : buttons){
                 button.setPreferredSize(new Dimension(180, 45));
                 button.setFont(new Font("SansSerif", Font.BOLD, 16));
                 button.setIconTextGap(10);
         }
 
-        saveButton.setBackground(new Color(100, 180, 120));
-        saveButton.setIcon(loadIcon("icons/cloud-solid.png", 24));
         back.setBackground(new Color(224, 149, 251));
         back.setIcon(loadIcon("icons/house-solid.png", 24));
+        logOut.setBackground(new Color(247, 152, 79));
+        logOut.setIcon(loadIcon("icons/arrow-left-solid.png", 24));
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
         buttonPanel.setOpaque(false);
         buttonPanel.add(back);
-        buttonPanel.add(saveButton);
+        buttonPanel.add(logOut);
 
         JLabel savedMessage = new JLabel(" ", SwingConstants.CENTER);
         savedMessage.setFont(new Font("SansSerif", Font.BOLD, 14));
@@ -106,27 +112,12 @@ public class UserProfile extends JPanel {
         wrapper.add(panel, gbc);
         add(wrapper, BorderLayout.CENTER);
 
-        saveButton.addActionListener(e -> {
-
-            String name = nameField.getText().trim();
-            String email = emailField.getText().trim();
-            String phonenumber = phoneField.getText().trim();
-
-            if (name.isEmpty() || email.isEmpty() || phonenumber.isEmpty()){
-                savedMessage.setForeground(Color.RED);
-                savedMessage.setText("Please fill in all the fields");
-                return;
-            }
-
-            profile.put("Name", name);
-            profile.put("Email", email);
-            profile.put("Phone Number", phonenumber);
-            savedMessage.setForeground(new Color(30, 120, 60));
-            savedMessage.setText("Profile saved! Welcome, " + name + "!");
-        });
-
         back.addActionListener(e -> {
             pages.show(userProfile, "Home");
+        });
+
+        logOut.addActionListener(e -> {
+            pages.show(userProfile, "Auth");
         });
     }
 
@@ -141,4 +132,9 @@ public class UserProfile extends JPanel {
         return new ImageIcon(image);
     }
 
+    public void setCurrentUser(Database.Account account){
+        nameField.setText(account.name);
+        emailField.setText(account.email);
+        userIdField.setText(String.valueOf(account.id));
+    }
 }

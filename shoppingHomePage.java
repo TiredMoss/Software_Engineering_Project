@@ -23,7 +23,7 @@ public class shoppingHomePage{
         Checkout checkout = new Checkout(pages, mainPanel, cart, prices);
         ShoppingPage shoppingPage = new ShoppingPage(pages, mainPanel, cart, prices, checkout);
         checkout.setOnOrderCompleted(shoppingPage::resetCart);
-        JPanel userProfile = new UserProfile(pages, mainPanel);
+        UserProfile userProfile = new UserProfile(pages, mainPanel);
         OrderHistory orderHistory = new OrderHistory(pages, mainPanel, -1);
 
         JLabel title = new JLabel("Shopping App");
@@ -60,6 +60,7 @@ public class shoppingHomePage{
         AuthPage auth = new AuthPage(account -> {
             checkout.setCurrentUser(account);
             orderHistory.setUserId(account.id);
+            userProfile.setCurrentUser(account);
             title.setText("Welcome, " + account.name + "!");
             pages.show(mainPanel, "Home");
         });
