@@ -32,17 +32,43 @@ public class OrderHistory extends JPanel {
         add(scrollPane, BorderLayout.CENTER);
 
         JButton backButton = new JButton("Back to Home");
+        backButton.setBackground(new Color(224, 149, 251));
+        backButton.setPreferredSize(new Dimension(190,45));
         backButton.setFont(new Font("SansSerif", Font.BOLD, 16));
         backButton.addActionListener(e -> {
             pages.show(mainPanel, "Home");
         });
 
-        JPanel bottomPanel = new JPanel();
-        bottomPanel.setBackground(new Color(182, 214, 255));
+        JPanel bottomPanel = new JPanel(
+            new FlowLayout(FlowLayout.CENTER));
+
+        bottomPanel.setOpaque(false);
         bottomPanel.add(backButton);
-        add(bottomPanel, BorderLayout.SOUTH);
+
+        // Main content panel
+        JPanel panel = new JPanel(new BorderLayout(10, 15));
+        panel.setOpaque(false);
+
+        scrollPane.setPreferredSize(new Dimension(600, 300));
+
+        panel.add(scrollPane, BorderLayout.CENTER);
+        panel.add(bottomPanel, BorderLayout.SOUTH);
+
+        // Center the content
+        JPanel wrapper = new JPanel(new GridBagLayout());
+        wrapper.setOpaque(false);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(0, 0, 150, 0);
+
+        wrapper.add(panel, gbc);
+
+        add(wrapper, BorderLayout.CENTER);
+
         refreshOrders();
     }
+    
+   
 
     public void setUserId(int userId){
         this.userId = userId;

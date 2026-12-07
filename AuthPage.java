@@ -26,7 +26,7 @@ public class AuthPage extends JPanel {
 
         JLabel title = new JLabel("Daily Shopper", SwingConstants.CENTER);
         title.setFont(new Font("Arial", Font.BOLD, 30));
-        title.setBorder(BorderFactory.createEmptyBorder(25, 0, 15, 10));
+        title.setBorder(BorderFactory.createEmptyBorder(25, 0, 15, 0));
         add(title, BorderLayout.NORTH);
 
         tabs.addTab("Log In", makeLoginForm());
@@ -52,7 +52,7 @@ public class AuthPage extends JPanel {
         panel.add(fields, BorderLayout.NORTH);
         panel.add(buttons, BorderLayout.SOUTH);
 
-        JPanel wrapper = new JPanel(new GridLayout());
+        JPanel wrapper = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(0, 0, 200, 0);
         wrapper.add(panel, gbc);
@@ -81,7 +81,7 @@ public class AuthPage extends JPanel {
         panel.add(fields, BorderLayout.NORTH);
         panel.add(buttons, BorderLayout.SOUTH);
 
-        JPanel wrapper = new JPanel(new GridLayout());
+        JPanel wrapper = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(0, 0, 230, 0);
         wrapper.add(panel, gbc);

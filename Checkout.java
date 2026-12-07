@@ -361,7 +361,7 @@ public class Checkout extends JPanel {
     }
 
     private JPanel centerPanel(JPanel panel, int bottomSpacing){
-        JPanel wrapper = new JPanel(new GridLayout());
+        JPanel wrapper = new JPanel(new GridBagLayout());
         wrapper.setOpaque(false);
 
         GridBagConstraints gbc = new GridBagConstraints();

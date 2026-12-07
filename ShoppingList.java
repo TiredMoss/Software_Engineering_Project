@@ -114,7 +114,7 @@ public class ShoppingList extends JPanel {
         panel.add(scroll, BorderLayout.CENTER);
         panel.add(bottomPanel, BorderLayout.SOUTH);
 
-        JPanel wrapper = new JPanel(new GridLayout());
+        JPanel wrapper = new JPanel(new GridBagLayout());
         wrapper.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(0, 0, 100, 0);
